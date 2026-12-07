@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from demo_flow import TRAIN_CONFIG
+from demo_flow import model_config
 
 
 @dataclass
@@ -37,7 +37,7 @@ def make_patient(filenames=(), seconds=60):
 
 
 def make_report(record, detection, config=None):
-    config = dict(config or TRAIN_CONFIG)
+    config = dict(config or model_config())
     labels = ['N','N','N','S','N','N','V','N','N','F','N','Q']
     rows=[]
     for i, peak in enumerate(detection['peaks']):
@@ -46,7 +46,8 @@ def make_report(record, detection, config=None):
     # Values only illustrate the tables and never describe model performance.
     epochs = min(int(config['epochs']), 6)
     history=[{'epoch':i+1,'ce_loss':round(1.2/(i+1),3),
-              'coral_loss':round(.08/(i+1),3),'preview':True} for i in range(epochs)]
+              'coral_loss':round(.08/(i+1),3) if config['coral_enabled'] and i >= config['coral_warmup_epochs'] else 0.,
+              'preview':True} for i in range(epochs)]
     return {'preview':True,'data_kind':'synthetic','training_executed':False,
             'target_record':record.name,'target_duration_seconds':record.duration,
             'target_beats':len(rows),'predictions':rows,'history':history,'config':config,
